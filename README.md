@@ -1,17 +1,21 @@
-# marmota_counter
+# 🦫 Marmota - Contador
 
-A new Flutter project.
+Um aplicativo simples, intuitivo e moderno desenvolvido em **Flutter** para contagem e gerenciamento de pontuações de jogos de mesa ou cartas em rodadas.
 
-## Getting Started
+---
 
-This project is a starting point for a Flutter application.
+## 📱 Funcionalidades
 
-A few resources to get you started if this is your first Flutter project:
+- **Cadastro de Jogadores:** Adicione quantos jogadores quiser para iniciar a partida.
+- **Entrada por Rodada:** Insira a pontuação individual de cada jogador a cada rodada finalizada.
+- **Placar Dinâmico:** Acompanhe a pontuação total acumulada com indicadores visuais de variação de posição (`+1`, `-2`, `=`) em relação à rodada anterior.
+- **Pódio & Histórico:** Visualização do pódio final (1º, 2º e 3º lugares) com efeito de comemoração e uma tabela detalhada mostrando a posição e os pontos de cada rodada.
+- **Interface Responsiva:** Projetado com suporte a `SafeArea` para evitar interrupções com a barra de navegação/gestos do sistema.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+---
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## 🚀 Tecnologias Utilizadas
+
+- **[Flutter](https://flutter.dev/):** Framework para desenvolvimento multiplataforma.
+- **[Dart](https://dart.dev/):** Linguagem de programação principal.
+- **[Confetti Package](https://pub.dev/packages/confetti):** Efeito visual de confetes na tela de encerramento do jogo.
