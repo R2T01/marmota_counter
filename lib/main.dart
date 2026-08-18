@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'screens/1_cadastro_screen.dart';
+import 'screens/0_home_screen.dart';
 
 void main() {
   runApp(const MarmotaApp());
@@ -17,7 +17,7 @@ class MarmotaApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.blueGrey),
         useMaterial3: true,
       ),
-      home: const CadastroScreen(),
+      home: const HomeScreen(),
     );
   }
 }

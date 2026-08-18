@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:confetti/confetti.dart';
 import '../models/jogador.dart';
 import '1_cadastro_screen.dart';
+import '0_home_screen.dart';
 
 class FimJogoScreen extends StatefulWidget {
   final List<Jogador> jogadores;
@@ -73,7 +74,6 @@ class _FimJogoScreenState extends State<FimJogoScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Descobre o número máximo de rodadas que o jogo teve
     final totalRodadas = widget.jogadores.fold<int>(
       0,
       (max, j) => j.pontuacoesPorRodada.length > max ? j.pontuacoesPorRodada.length : max,
@@ -140,8 +140,6 @@ class _FimJogoScreenState extends State<FimJogoScreen> {
                           rows: widget.jogadores.asMap().entries.map((entry) {
                             int pos = entry.key + 1;
                             Jogador j = entry.value;
-
-                            // Alinhamento para quem entrou depois no jogo:
                             int offset = totalRodadas - j.pontuacoesPorRodada.length;
 
                             return DataRow(
@@ -168,7 +166,6 @@ class _FimJogoScreenState extends State<FimJogoScreen> {
                                   ),
                                 ),
                                 ...List.generate(totalRodadas, (rIndex) {
-                                  // Se a rodada atual for anterior ao momento que o jogador entrou, exibe "-"
                                   if (rIndex < offset) {
                                     return const DataCell(
                                       Text(
@@ -177,8 +174,6 @@ class _FimJogoScreenState extends State<FimJogoScreen> {
                                       ),
                                     );
                                   }
-                                  
-                                  // Caso contrário, pega o valor correspondente na lista do jogador
                                   int valorPontos = j.pontuacoesPorRodada[rIndex - offset];
                                   return DataCell(Text('$valorPontos'));
                                 }),
@@ -189,25 +184,52 @@ class _FimJogoScreenState extends State<FimJogoScreen> {
                       ),
                     ),
                   ),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const CadastroScreen(),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: SizedBox(
+                          height: 50,
+                          child: OutlinedButton.icon(
+                            onPressed: () {
+                              Navigator.pushAndRemoveUntil(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => const HomeScreen(),
+                                ),
+                                (route) => false,
+                              );
+                            },
+                            icon: const Icon(Icons.home),
+                            label: const Text('Início', style: TextStyle(fontSize: 16)),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.blueGrey,
+                            ),
                           ),
-                        );
-                      },
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('Novo Jogo', style: TextStyle(fontSize: 18)),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.blueGrey,
-                        foregroundColor: Colors.white,
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: SizedBox(
+                          height: 50,
+                          child: ElevatedButton.icon(
+                            onPressed: () {
+                              Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => const CadastroScreen(),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.refresh),
+                            label: const Text('Novo Jogo', style: TextStyle(fontSize: 16)),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.blueGrey,
+                              foregroundColor: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
