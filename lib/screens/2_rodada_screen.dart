@@ -28,10 +28,13 @@ class _RodadaScreenState extends State<RodadaScreen> {
   }
 
   void _inicializarControllers() {
+    for (var c in _controllers.values) {
+      c.dispose();
+    }
+    _controllers.clear();
+
     for (int i = 0; i < _jogadoresAtuais.length; i++) {
-      if (!_controllers.containsKey(i)) {
-        _controllers[i] = TextEditingController();
-      }
+      _controllers[i] = TextEditingController();
     }
   }
 
@@ -49,7 +52,6 @@ class _RodadaScreenState extends State<RodadaScreen> {
 
     final novoJogador = Jogador(nome: nome.trim());
 
-    // Se estivermos na rodada 2 ou mais, calcula a média e insere na rodada anterior
     if (widget.rodadaAtual > 1 && _jogadoresAtuais.isNotEmpty) {
       int somaPontosTotais = _jogadoresAtuais.fold(
         0,
@@ -57,7 +59,6 @@ class _RodadaScreenState extends State<RodadaScreen> {
       );
       int mediaAcumulada = (somaPontosTotais / _jogadoresAtuais.length).round();
 
-      // Atribui toda a média de entrada como a pontuação da rodada anterior
       novoJogador.adicionarPontuacao(mediaAcumulada);
     }
 
@@ -110,6 +111,85 @@ class _RodadaScreenState extends State<RodadaScreen> {
     );
   }
 
+  // --- LÓGICA DE REMOVER JOGADOR ---
+  void _exibirDialogoRemoverJogador() {
+    if (_jogadoresAtuais.length <= 2) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('O jogo precisa ter pelo menos 2 jogadores!'),
+        ),
+      );
+      return;
+    }
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Remover Jogador'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: _jogadoresAtuais.length,
+              itemBuilder: (context, index) {
+                final jogador = _jogadoresAtuais[index];
+                return ListTile(
+                  title: Text(jogador.nome),
+                  trailing: const Icon(Icons.delete_outline, color: Colors.red),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _confirmarRemocao(index);
+                  },
+                );
+              },
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancelar'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _confirmarRemocao(int index) {
+    final jogadorRemovido = _jogadoresAtuais[index];
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Confirmar Exclusão'),
+        content: Text('Deseja remover ${jogadorRemovido.nome} da partida?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () {
+              setState(() {
+                _jogadoresAtuais.removeAt(index);
+                _inicializarControllers();
+              });
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('${jogadorRemovido.nome} foi removido.'),
+                ),
+              );
+            },
+            child: const Text('Remover', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _confirmarPontuacoes() {
     for (int i = 0; i < _jogadoresAtuais.length; i++) {
       if (_controllers[i]!.text.trim().isEmpty) {
@@ -151,10 +231,39 @@ class _RodadaScreenState extends State<RodadaScreen> {
         title: Text('Pontos da Rodada ${widget.rodadaAtual}'),
         centerTitle: true,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.person_add),
-            tooltip: 'Adicionar jogador no meio do jogo',
-            onPressed: _exibirDialogoNovoJogador,
+          // Botão de opções com ícone de pessoa e engrenagem
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.manage_accounts),
+            tooltip: 'Opções de Jogadores',
+            onSelected: (value) {
+              if (value == 'adicionar') {
+                _exibirDialogoNovoJogador();
+              } else if (value == 'remover') {
+                _exibirDialogoRemoverJogador();
+              }
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'adicionar',
+                child: Row(
+                  children: [
+                    Icon(Icons.person_add, color: Colors.blueGrey),
+                    SizedBox(width: 12),
+                    Text('Adicionar jogador'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'remover',
+                child: Row(
+                  children: [
+                    Icon(Icons.person_remove, color: Colors.redAccent),
+                    SizedBox(width: 12),
+                    Text('Remover jogador'),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),
