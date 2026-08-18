@@ -18,11 +18,9 @@ class _FimJogoScreenState extends State<FimJogoScreen> {
   @override
   void initState() {
     super.initState();
-    // Configura o confete para durar apenas 2 segundos
     _confettiController = ConfettiController(
       duration: const Duration(seconds: 2),
     );
-    // Dispara o confete assim que a tela abre
     _confettiController.play();
   }
 
@@ -75,9 +73,11 @@ class _FimJogoScreenState extends State<FimJogoScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final totalRodadas = widget.jogadores.isNotEmpty
-        ? widget.jogadores.first.pontuacoesPorRodada.length
-        : 0;
+    // Descobre o número máximo de rodadas que o jogo teve
+    final totalRodadas = widget.jogadores.fold<int>(
+      0,
+      (max, j) => j.pontuacoesPorRodada.length > max ? j.pontuacoesPorRodada.length : max,
+    );
 
     final ouro = widget.jogadores.isNotEmpty ? widget.jogadores[0] : null;
     final prata = widget.jogadores.length > 1 ? widget.jogadores[1] : null;
@@ -141,6 +141,9 @@ class _FimJogoScreenState extends State<FimJogoScreen> {
                             int pos = entry.key + 1;
                             Jogador j = entry.value;
 
+                            // Alinhamento para quem entrou depois no jogo:
+                            int offset = totalRodadas - j.pontuacoesPorRodada.length;
+
                             return DataRow(
                               cells: [
                                 DataCell(
@@ -164,7 +167,21 @@ class _FimJogoScreenState extends State<FimJogoScreen> {
                                     ),
                                   ),
                                 ),
-                                ...j.pontuacoesPorRodada.map((p) => DataCell(Text('$p'))),
+                                ...List.generate(totalRodadas, (rIndex) {
+                                  // Se a rodada atual for anterior ao momento que o jogador entrou, exibe "-"
+                                  if (rIndex < offset) {
+                                    return const DataCell(
+                                      Text(
+                                        '-',
+                                        style: TextStyle(color: Colors.grey),
+                                      ),
+                                    );
+                                  }
+                                  
+                                  // Caso contrário, pega o valor correspondente na lista do jogador
+                                  int valorPontos = j.pontuacoesPorRodada[rIndex - offset];
+                                  return DataCell(Text('$valorPontos'));
+                                }),
                               ],
                             );
                           }).toList(),
@@ -196,7 +213,6 @@ class _FimJogoScreenState extends State<FimJogoScreen> {
               ),
             ),
           ),
-          // Efeito de Confete estourando no topo da tela
           ConfettiWidget(
             confettiController: _confettiController,
             blastDirectionality: BlastDirectionality.explosive,

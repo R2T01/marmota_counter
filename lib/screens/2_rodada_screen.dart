@@ -18,12 +18,20 @@ class RodadaScreen extends StatefulWidget {
 
 class _RodadaScreenState extends State<RodadaScreen> {
   final Map<int, TextEditingController> _controllers = {};
+  late List<Jogador> _jogadoresAtuais;
 
   @override
   void initState() {
     super.initState();
-    for (int i = 0; i < widget.jogadores.length; i++) {
-      _controllers[i] = TextEditingController();
+    _jogadoresAtuais = widget.jogadores;
+    _inicializarControllers();
+  }
+
+  void _inicializarControllers() {
+    for (int i = 0; i < _jogadoresAtuais.length; i++) {
+      if (!_controllers.containsKey(i)) {
+        _controllers[i] = TextEditingController();
+      }
     }
   }
 
@@ -35,8 +43,75 @@ class _RodadaScreenState extends State<RodadaScreen> {
     super.dispose();
   }
 
+  // --- LÓGICA DE ADICIONAR NOVO JOGADOR ---
+  void _adicionarNovoJogador(String nome) {
+    if (nome.trim().isEmpty) return;
+
+    final novoJogador = Jogador(nome: nome.trim());
+
+    // Se estivermos na rodada 2 ou mais, calcula a média e insere na rodada anterior
+    if (widget.rodadaAtual > 1 && _jogadoresAtuais.isNotEmpty) {
+      int somaPontosTotais = _jogadoresAtuais.fold(
+        0,
+        (soma, j) => soma + j.pontuacaoTotal,
+      );
+      int mediaAcumulada = (somaPontosTotais / _jogadoresAtuais.length).round();
+
+      // Atribui toda a média de entrada como a pontuação da rodada anterior
+      novoJogador.adicionarPontuacao(mediaAcumulada);
+    }
+
+    setState(() {
+      _jogadoresAtuais.add(novoJogador);
+      _inicializarControllers();
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          '${novoJogador.nome} adicionado com ${novoJogador.pontuacaoTotal} pts na R${widget.rodadaAtual - 1}!',
+        ),
+      ),
+    );
+  }
+
+  void _exibirDialogoNovoJogador() {
+    final nomeController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Adicionar Jogador'),
+          content: TextField(
+            controller: nomeController,
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: 'Nome do jogador',
+              border: OutlineInputBorder(),
+            ),
+            textCapitalization: TextCapitalization.words,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancelar'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                _adicionarNovoJogador(nomeController.text);
+                Navigator.pop(context);
+              },
+              child: const Text('Adicionar'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   void _confirmarPontuacoes() {
-    for (int i = 0; i < widget.jogadores.length; i++) {
+    for (int i = 0; i < _jogadoresAtuais.length; i++) {
       if (_controllers[i]!.text.trim().isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -47,22 +122,22 @@ class _RodadaScreenState extends State<RodadaScreen> {
       }
     }
 
-    List<Jogador> copiaOrdenada = List.from(widget.jogadores);
+    List<Jogador> copiaOrdenada = List.from(_jogadoresAtuais);
     copiaOrdenada.sort((a, b) => a.pontuacaoTotal.compareTo(b.pontuacaoTotal));
     for (int i = 0; i < copiaOrdenada.length; i++) {
       copiaOrdenada[i].posicaoAnterior = i + 1;
     }
 
-    for (int i = 0; i < widget.jogadores.length; i++) {
+    for (int i = 0; i < _jogadoresAtuais.length; i++) {
       int pontos = int.tryParse(_controllers[i]!.text.trim()) ?? 0;
-      widget.jogadores[i].adicionarPontuacao(pontos);
+      _jogadoresAtuais[i].adicionarPontuacao(pontos);
     }
 
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
         builder: (context) => PlacarScreen(
-          jogadores: widget.jogadores,
+          jogadores: _jogadoresAtuais,
           rodadaAtual: widget.rodadaAtual,
         ),
       ),
@@ -75,6 +150,13 @@ class _RodadaScreenState extends State<RodadaScreen> {
       appBar: AppBar(
         title: Text('Pontos da Rodada ${widget.rodadaAtual}'),
         centerTitle: true,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.person_add),
+            tooltip: 'Adicionar jogador no meio do jogo',
+            onPressed: _exibirDialogoNovoJogador,
+          ),
+        ],
       ),
       body: SafeArea(
         child: Padding(
@@ -83,9 +165,9 @@ class _RodadaScreenState extends State<RodadaScreen> {
             children: [
               Expanded(
                 child: ListView.builder(
-                  itemCount: widget.jogadores.length,
+                  itemCount: _jogadoresAtuais.length,
                   itemBuilder: (context, index) {
-                    final jogador = widget.jogadores[index];
+                    final jogador = _jogadoresAtuais[index];
                     return Card(
                       margin: const EdgeInsets.symmetric(vertical: 6),
                       child: Padding(
@@ -93,12 +175,25 @@ class _RodadaScreenState extends State<RodadaScreen> {
                         child: Row(
                           children: [
                             Expanded(
-                              child: Text(
-                                jogador.nome,
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    jogador.nome,
+                                    style: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  if (jogador.pontuacaoTotal > 0)
+                                    Text(
+                                      'Acumulado: ${jogador.pontuacaoTotal} pts',
+                                      style: TextStyle(
+                                        color: Colors.grey[600],
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                ],
                               ),
                             ),
                             SizedBox(
